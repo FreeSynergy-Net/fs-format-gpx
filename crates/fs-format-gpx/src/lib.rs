@@ -4,8 +4,9 @@
 //! waypoints, points) and [`rewrite`] writes it again without anything this package does not understand. The trait impl of the format
 //! family is a thin wrapper over these two and comes with the released format trait (card in CHECKLIST.md).
 //!
-//! The parser is foreign code (`gpx`, MIT) used unchanged. Every bound of [`Limits`] is checked: the input size BEFORE it is parsed,
-//! the point count right after (memory is bounded by the input size, so no allocation grows beyond what was read).
+//! The parser is foreign code (`gpx`, MIT) used unchanged. Every bound of [`Limits`] is checked: the input size and a raw scan of the opening tags (points, parts,
+//! a document type declaration) BEFORE it is parsed, so the parser's tree never grows beyond the limits; the counts are checked again
+//! on what was parsed.
 
 #![deny(missing_docs)]
 #![warn(clippy::pedantic)]
@@ -14,6 +15,7 @@ mod error;
 mod limits;
 mod measure;
 mod rewrite;
+mod scan;
 
 pub use error::Error;
 pub use limits::{Floor, Limits};

@@ -10,6 +10,8 @@ pub enum Error {
     Broken,
     /// A bound of [`crate::Limits`] was reached; names the bound.
     TooLarge(&'static str),
+    /// The file uses something GPX never needs and this package never reads (names it): a document type declaration with entities.
+    Refused(&'static str),
 }
 
 impl fmt::Display for Error {
@@ -17,6 +19,7 @@ impl fmt::Display for Error {
         match self {
             Self::Broken => f.write_str("not a readable GPX file"),
             Self::TooLarge(bound) => write!(f, "over the bound: {bound}"),
+            Self::Refused(what) => write!(f, "refused: {what}"),
         }
     }
 }

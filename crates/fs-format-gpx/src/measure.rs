@@ -26,6 +26,7 @@ pub(crate) fn parse(bytes: &[u8], limits: &Limits) -> Result<(Gpx, Measured), Er
     if bytes.len() as u64 > limits.max_input_bytes {
         return Err(Error::TooLarge("input bytes"));
     }
+    crate::scan::scan(bytes, &limits)?;
     let file = gpx::read(bytes).map_err(|_| Error::Broken)?;
     let count = |n: usize| n as u64;
     let segments = file

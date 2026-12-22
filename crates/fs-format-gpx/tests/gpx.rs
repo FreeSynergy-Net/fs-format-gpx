@@ -103,3 +103,56 @@ fn deep_nesting_is_refused_not_a_crash() {
         Err(Error::Broken)
     );
 }
+
+fn points(n: usize, tag: &str) -> String {
+    let body = format!("<{tag} lat=\"1\" lon=\"1\"/>").repeat(n);
+    format!("<gpx version=\"1.1\" creator=\"x\"><trk><trkseg>{body}</trkseg></trk></gpx>")
+}
+
+#[test]
+fn m1_the_points_are_counted_in_the_bytes_before_the_parser_builds_anything() {
+    let limits = Limits::default().with_max_points(100);
+    // Over the limit: refused by the raw scan, also for prefixed names.
+    let over = points(101, "trkpt");
+    assert_eq!(
+        measure(over.as_bytes(), &limits),
+        Err(Error::TooLarge("points"))
+    );
+    let prefixed = over.replace("trkpt", "g:trkpt");
+    assert_eq!(
+        measure(prefixed.as_bytes(), &limits),
+        Err(Error::TooLarge("points"))
+    );
+    // At the limit: read.
+    assert!(measure(points(100, "trkpt").as_bytes(), &limits).is_ok());
+    // Waypoints and parts too.
+    let wpts = format!(
+        "<gpx version=\"1.1\" creator=\"x\">{}</gpx>",
+        "<wpt lat=\"1\" lon=\"1\"/>".repeat(11)
+    );
+    assert_eq!(
+        measure(wpts.as_bytes(), &Limits::default().with_max_parts(10)),
+        Err(Error::TooLarge("waypoints"))
+    );
+}
+
+#[test]
+fn m1_a_name_that_only_starts_like_a_point_is_not_counted() {
+    let limits = Limits::default().with_max_points(1);
+    let file = "<gpx version=\"1.1\" creator=\"x\"><trk><trkseg><trkpt lat=\"1\" lon=\"1\"/></trkseg></trk><!-- <trkptx/> <trkpt-more/> --></gpx>";
+    assert!(measure(file.as_bytes(), &limits).is_ok());
+}
+
+#[test]
+fn m2_a_document_type_with_entities_is_refused_not_expanded() {
+    let laugh = "<?xml version=\"1.0\"?><!DOCTYPE gpx [<!ENTITY a \"aaaaaaaaaa\"><!ENTITY b \"&a;&a;&a;&a;&a;&a;&a;&a;&a;&a;\">]><gpx version=\"1.1\" creator=\"&b;\"/>";
+    assert_eq!(
+        measure(laugh.as_bytes(), &Limits::default()),
+        Err(Error::Refused("a document type declaration"))
+    );
+    let lower = laugh.replace("DOCTYPE", "doctype");
+    assert_eq!(
+        measure(lower.as_bytes(), &Limits::default()),
+        Err(Error::Refused("a document type declaration"))
+    );
+}
