@@ -52,7 +52,8 @@ fn utf8_only(bytes: &[u8]) -> Result<(), Error> {
         .any(|bom| body.starts_with(bom));
     let wrong_declaration =
         declared_encoding(body).is_some_and(|name| !name.eq_ignore_ascii_case(b"utf-8"));
-    if other_bom || body.contains(&0) || wrong_declaration {
+    // The whole input must be UTF-8 text (A1): this also covers any encoding sniff the parser adds later.
+    if other_bom || body.contains(&0) || wrong_declaration || std::str::from_utf8(body).is_err() {
         return Err(Error::Refused(REFUSED_ENCODING));
     }
     Ok(())

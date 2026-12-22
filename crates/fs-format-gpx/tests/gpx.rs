@@ -208,3 +208,17 @@ fn m1_only_utf8_is_read_so_the_scan_cannot_be_walked_around() {
         .is_ok()
     );
 }
+
+#[test]
+fn the_whole_input_must_be_utf8_text() {
+    // Latin-1 bytes with no declaration at all, and a lone continuation byte, are not UTF-8.
+    for bad in [
+        &b"<gpx version=\"1.1\" creator=\"caf\xe9\"/>"[..],
+        b"<gpx version=\"1.1\" creator=\"\x80\"/>",
+    ] {
+        assert_eq!(
+            measure(bad, &Limits::default()),
+            Err(Error::Refused("an encoding other than UTF-8"))
+        );
+    }
+}
