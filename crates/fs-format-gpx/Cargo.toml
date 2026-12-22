@@ -1,0 +1,12 @@
+[package]
+name = "fs-format-gpx"
+description = "GPX tracks, routes and waypoints: bounded measure and re-write over the foreign gpx crate; the format package behind the format trait"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+gpx.workspace = true

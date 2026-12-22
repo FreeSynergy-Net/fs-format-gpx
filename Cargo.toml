@@ -1,0 +1,15 @@
+[workspace]
+resolver = "2"
+members = ["crates/fs-format-gpx"]
+
+[workspace.package]
+version = "0.0.1"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+rust-version = "1.97.1"
+repository = "https://github.com/FreeSynergy-Net/fs-format-gpx"
+publish = ["freesynergy"]
+
+[workspace.dependencies]
+# Foreign parser, used unchanged (CLAUDE.md section 10): no fork, no patch. MIT, georust; one maintainer, so a card watches it.
+gpx = { version = "0.10.0", default-features = false }

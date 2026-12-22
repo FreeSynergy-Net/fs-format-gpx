@@ -4,7 +4,7 @@ The GPX format (and, later, KML/KMZ and GeoJSON tracks) as a FreeSynergy format 
 
 ## Status
 
-Nothing is built yet. This repo holds the idea and its open items (see CHECKLIST.md).
+First slice (0.0.1, working version, only lightly tested): bounded `measure` and `rewrite` over the `gpx` crate. The `Format` trait wrapper, the objects and the sandboxed parse path are open items (see CHECKLIST.md).
 
 ## Part of FreeSynergy
 
