@@ -28,11 +28,42 @@ fn local_name(rest: &[u8]) -> &[u8] {
         .map_or(name, |colon| &name[colon + 1..])
 }
 
+/// The only encoding taken: UTF-8, with an optional BOM. The parser would sniff and decode UTF-16 and Latin-1 too, and in those the ASCII
+/// tag names are not the bytes this scan looks for, so everything else is refused BEFORE the scan and the parse.
+const REFUSED_ENCODING: &str = "an encoding other than UTF-8";
+
+/// The `encoding` named in the XML declaration at the very start (`None`: no declaration or none named).
+fn declared_encoding(bytes: &[u8]) -> Option<&[u8]> {
+    let head = &bytes[..bytes.len().min(256)];
+    let decl = head.strip_prefix(b"<?xml")?;
+    let decl = &decl[..decl.windows(2).position(|w| w == b"?>")?];
+    let at = decl.windows(8).position(|w| w == b"encoding")? + 8;
+    let rest = decl[at..].iter().position(|b| *b == b'"' || *b == b'\'')? + at;
+    let quote = decl[rest];
+    let value = &decl[rest + 1..];
+    Some(&value[..value.iter().position(|b| *b == quote)?])
+}
+
+/// UTF-8 only: a UTF-16 or UTF-32 BOM, any 0x00 byte or a declared encoding other than UTF-8 is refused.
+fn utf8_only(bytes: &[u8]) -> Result<(), Error> {
+    let body = bytes.strip_prefix(&[0xEF, 0xBB, 0xBF]).unwrap_or(bytes);
+    let other_bom = [&[0xFE, 0xFF][..], &[0xFF, 0xFE], &[0x00, 0x00, 0xFE, 0xFF]]
+        .iter()
+        .any(|bom| body.starts_with(bom));
+    let wrong_declaration =
+        declared_encoding(body).is_some_and(|name| !name.eq_ignore_ascii_case(b"utf-8"));
+    if other_bom || body.contains(&0) || wrong_declaration {
+        return Err(Error::Refused(REFUSED_ENCODING));
+    }
+    Ok(())
+}
+
 /// Refuse a document type declaration (entities can multiply the text) and count points and parts, before anything is parsed.
 ///
 /// # Errors
-/// [`Error::Refused`] for a `<!DOCTYPE` or `<!ENTITY`, [`Error::TooLarge`] naming the bound a count is over.
+/// [`Error::Refused`] for an encoding other than UTF-8, a `<!DOCTYPE` or `<!ENTITY`, [`Error::TooLarge`] naming the bound a count is over.
 pub(crate) fn scan(bytes: &[u8], limits: &Limits) -> Result<(), Error> {
+    utf8_only(bytes)?;
     let mut counts = Counts::default();
     let mut at = 0;
     while let Some(offset) = bytes[at..].iter().position(|b| *b == b'<') {
