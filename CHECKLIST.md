@@ -11,3 +11,9 @@ These are the open items for this repo.
 - [ ] GPX-5: KML/KMZ and GeoJSON as variants of the same family (each a format object that extends the base), after GPX is green.
 - [ ] GPX-6: CI Windows always on (section 4), wasm32 compile watched not forced (user 23.12.: maps stay browser-capable), the conformance kit of the `Format` trait run.
 - [ ] GPX-7 (A4 cards before any release): the format trait (section 7a.5); `ByteCount` and the defaults as data (a profile, not constants in code); error texts as text objects; the scan overcounts tags inside comments and CDATA on purpose (a card to measure whether a streaming parse is worth it).
+
+## Cards from the old central list (audit 23.12.2026; triage by the owner)
+
+### Leftovers of 16.12. (wind-down)
+- [ ] MAP-8: MAP-8: Finish fs-format-gpx: nesting depth (GPX-2), objects by reference (GPX-3), export without times or privacy zones (GPX-4), conformance kit (GPX-6).
+- [ ] MAP-9: MAP-9: Run the parsing of foreign geo files (GPX, KML, GTFS, shapefile) in a sandboxed runner, never in the UI process; Windows confinement is open.
