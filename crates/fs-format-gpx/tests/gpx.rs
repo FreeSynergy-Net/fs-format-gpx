@@ -94,7 +94,7 @@ fn deep_nesting_is_refused_not_a_crash() {
     );
     assert_eq!(
         measure(deep.as_bytes(), &Limits::default()),
-        Err(Error::Broken)
+        Err(Error::TooLarge("nesting depth"))
     );
 }
 
@@ -221,4 +221,75 @@ fn the_whole_input_must_be_utf8_text() {
             Err(Error::Refused("an encoding other than UTF-8"))
         );
     }
+}
+
+#[test]
+fn nesting_inside_the_places_the_schema_allows_is_refused_before_the_parser_walks_it() {
+    // Extensions and metadata hold any XML: the depth is bounded in the bytes (a 200,000 deep file once kept the parser busy for
+    // minutes).
+    let inner = format!("{}{}", "<a>".repeat(200_000), "</a>".repeat(200_000));
+    for place in [
+        "<extensions>{}</extensions>",
+        "<metadata><extensions>{}</extensions></metadata>",
+        "<trk><extensions>{}</extensions></trk>",
+        "<trk><trkseg><trkpt lat=\"1\" lon=\"2\"><extensions>{}</extensions></trkpt></trkseg></trk>",
+    ] {
+        let file = format!(
+            "<gpx version=\"1.1\" creator=\"x\">{}</gpx>",
+            place.replace("{}", &inner)
+        );
+        let got = measure(file.as_bytes(), &Limits::default());
+        assert_eq!(got, Err(Error::TooLarge("nesting depth")), "{place}");
+    }
+}
+
+#[test]
+fn the_depth_is_counted_like_a_parser_reads_it_not_like_a_text_search() {
+    let nest = |n: usize| format!("{}{}", "<a>".repeat(n), "</a>".repeat(n));
+    let limits = Limits::default().with_max_depth(10);
+    let wrap = |body: &str| {
+        format!("<gpx version=\"1.1\" creator=\"x\"><extensions>{body}</extensions></gpx>")
+    };
+    // gpx + extensions = 2, so 8 levels of `a` are the most.
+    assert!(measure(wrap(&nest(8)).as_bytes(), &limits).is_ok());
+    assert_eq!(
+        measure(wrap(&nest(9)).as_bytes(), &limits),
+        Err(Error::TooLarge("nesting depth"))
+    );
+    // Closing tags hidden in a comment, a CDATA section or a quoted attribute do not lower the count.
+    for hide in [
+        "<!-- </a></a></a></a></a></a></a></a></a></a> -->",
+        "<![CDATA[</a></a></a></a></a></a></a></a></a></a>]]>",
+        "<?pi </a></a></a></a></a></a></a></a></a></a> ?>",
+    ] {
+        let body = format!("{}{hide}{}", "<a>".repeat(9), "</a>".repeat(9));
+        assert_eq!(
+            measure(wrap(&body).as_bytes(), &limits),
+            Err(Error::TooLarge("nesting depth")),
+            "{hide}"
+        );
+    }
+    let quoted = format!(
+        "{}<b x=\"</a></a></a></a></a></a></a></a></a>\">{}",
+        "<a>".repeat(9),
+        "</b>"
+    );
+    assert_eq!(
+        measure(wrap(&quoted).as_bytes(), &limits),
+        Err(Error::TooLarge("nesting depth"))
+    );
+    // A self-closing tag raises nothing.
+    let flat = "<b/>".repeat(1000);
+    assert!(measure(wrap(&flat).as_bytes(), &limits).is_ok());
+    // A profile cannot lift the bound above the floor.
+    let lifted = Limits::default().with_max_depth(u64::MAX);
+    let deep = format!(
+        "<gpx version=\"1.1\" creator=\"x\">{}{}</gpx>",
+        "<a>".repeat(300),
+        "</a>".repeat(300)
+    );
+    assert_eq!(
+        measure(deep.as_bytes(), &lifted),
+        Err(Error::TooLarge("nesting depth"))
+    );
 }

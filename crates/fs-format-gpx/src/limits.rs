@@ -11,6 +11,8 @@ pub struct Limits {
     pub max_points: u64,
     /// Most tracks, segments, routes and waypoints (each counted on its own).
     pub max_parts: u64,
+    /// Deepest nesting of elements (the `extensions` of a file take any XML).
+    pub max_depth: u64,
 }
 
 /// Pattern: Value Object – the highest value of each bound; code, no profile may raise it (stricter yes, weaker never).
@@ -24,6 +26,8 @@ impl Floor {
     pub const POINTS: u64 = 2_000_000;
     /// Tracks, segments, routes, waypoints, each.
     pub const PARTS: u64 = 100_000;
+    /// Nesting of elements.
+    pub const DEPTH: u64 = 256;
 }
 
 impl Default for Limits {
@@ -32,6 +36,7 @@ impl Default for Limits {
             max_input_bytes: 16 * 1024 * 1024,
             max_points: 500_000,
             max_parts: 10_000,
+            max_depth: 64,
         }
     }
 }
@@ -58,6 +63,13 @@ impl Limits {
         self
     }
 
+    /// With another deepest nesting.
+    #[must_use]
+    pub const fn with_max_depth(mut self, depth: u64) -> Self {
+        self.max_depth = depth;
+        self
+    }
+
     /// The same bounds with every value lowered to its floor where it is above it.
     #[must_use]
     pub const fn within_floor(self) -> Self {
@@ -65,6 +77,7 @@ impl Limits {
             max_input_bytes: min(self.max_input_bytes, Floor::INPUT_BYTES),
             max_points: min(self.max_points, Floor::POINTS),
             max_parts: min(self.max_parts, Floor::PARTS),
+            max_depth: min(self.max_depth, Floor::DEPTH),
         }
     }
 }

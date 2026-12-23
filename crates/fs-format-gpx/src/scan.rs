@@ -65,6 +65,7 @@ fn utf8_only(bytes: &[u8]) -> Result<(), Error> {
 /// [`Error::Refused`] for an encoding other than UTF-8, a `<!DOCTYPE` or `<!ENTITY`, [`Error::TooLarge`] naming the bound a count is over.
 pub(crate) fn scan(bytes: &[u8], limits: &Limits) -> Result<(), Error> {
     utf8_only(bytes)?;
+    crate::depth::check(bytes, limits.max_depth)?;
     let mut counts = Counts::default();
     let mut at = 0;
     while let Some(offset) = bytes[at..].iter().position(|b| *b == b'<') {

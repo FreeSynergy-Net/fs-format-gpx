@@ -11,6 +11,7 @@
 #![deny(missing_docs)]
 #![warn(clippy::pedantic)]
 
+mod depth;
 mod error;
 mod limits;
 mod measure;
